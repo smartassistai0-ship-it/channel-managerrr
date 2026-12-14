@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Channel Manager: App Conversion Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: { ink:'#10222E', tide:'#0E7C86', mist:'#EEF3F5', line:'#D5E0E5', amber:'#B7791F' },
+    fontFamily: { sans:['"IBM Plex Sans"','system-ui','sans-serif'], mono:['"IBM Plex Mono"','ui-monospace','monospace'] }
+  } }
+}
+</script>
+</head>
+<body class="bg-mist text-ink font-sans antialiased">
+
+<header class="bg-ink text-white">
+  <div class="mx-auto max-w-5xl px-5 py-14 md:py-20">
+    <p class="text-sm text-teal-200">Personal project guide</p>
+    <h1 class="mt-3 text-4xl md:text-5xl font-semibold tracking-tight max-w-2xl">Turn the Channel Manager brief into a working app</h1>
+    <p class="mt-5 max-w-2xl text-slate-300 leading-relaxed">One dashboard for bookings, availability and prices across several booking platforms. This guide maps each part of your brief to screens, data, code and build order, with Tailwind CSS for the interface.</p>
+  </div>
+</header>
+
+<div class="mx-auto max-w-5xl px-5 py-10 grid gap-10 md:grid-cols-[180px_1fr]">
+
+<nav class="hidden md:block">
+  <ul class="sticky top-6 space-y-2 text-sm">
+    <li><a class="text-tide hover:underline" href="#map">Brief to app</a></li>
+    <li><a class="text-tide hover:underline" href="#stack">Stack</a></li>
+    <li><a class="text-tide hover:underline" href="#data">Data model</a></li>
+    <li><a class="text-tide hover:underline" href="#ui">Tailwind setup</a></li>
+    <li><a class="text-tide hover:underline" href="#sync">Sync engine</a></li>
+    <li><a class="text-tide hover:underline" href="#integrations">Integrations</a></li>
+    <li><a class="text-tide hover:underline" href="#order">Build order</a></li>
+  </ul>
+</nav>
+
+<main class="space-y-14 min-w-0">
+
+<section id="map">
+  <h2 class="text-2xl font-semibold">1. Brief to app</h2>
+  <p class="mt-2 text-slate-600">Each feature in your brief becomes one screen, a small set of tables and one backend job.</p>
+  <div class="mt-5 overflow-x-auto rounded-lg border border-line bg-white">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-mist text-slate-600">
+        <tr><th class="p-3 font-medium">Brief feature</th><th class="p-3 font-medium">Screen</th><th class="p-3 font-medium">Needs</th></tr>
+      </thead>
+      <tbody class="divide-y divide-line">
+        <tr><td class="p-3">Multi-platform connection</td><td class="p-3">Channels</td><td class="p-3">channels table, one adapter per platform, stored credentials</td></tr>
+        <tr><td class="p-3">Central booking dashboard</td><td class="p-3">Dashboard, Bookings</td><td class="p-3">bookings table, list with filters</td></tr>
+        <tr><td class="p-3">Availability synchronisation</td><td class="p-3">Calendar</td><td class="p-3">availability table, sync queue</td></tr>
+        <tr><td class="p-3">Price and availability management</td><td class="p-3">Prices, Calendar</td><td class="p-3">rates table, bulk edit form</td></tr>
+        <tr><td class="p-3">Notifications and reports</td><td class="p-3">Reports, Settings</td><td class="p-3">sync_logs table, email on failure</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="stack">
+  <h2 class="text-2xl font-semibold">2. Stack</h2>
+  <p class="mt-2 text-slate-600">Your brief allows Python or Node. This is one consistent suggestion that keeps frontend and backend in a single language.</p>
+  <dl class="mt-5 grid gap-3 sm:grid-cols-2">
+    <div class="rounded-lg border border-line bg-white p-4"><dt class="font-medium">Frontend</dt><dd class="mt-1 text-sm text-slate-600">Next.js (React) with Tailwind CSS. Responsive for desktop, tablet and mobile.</dd></div>
+    <div class="rounded-lg border border-line bg-white p-4"><dt class="font-medium">Backend</dt><dd class="mt-1 text-sm text-slate-600">Node.js with TypeScript, using Next.js route handlers first, or a separate Fastify service later.</dd></div>
+    <div class="rounded-lg border border-line bg-white p-4"><dt class="font-medium">Database</dt><dd class="mt-1 text-sm text-slate-600">PostgreSQL with Prisma. Good fit for date-range queries and constraints.</dd></div>
+    <div class="rounded-lg border border-line bg-white p-4"><dt class="font-medium">Background jobs</dt><dd class="mt-1 text-sm text-slate-600">Redis with BullMQ for sync tasks, retries and scheduled pulls.</dd></div>
+    <div class="rounded-lg border border-line bg-white p-4"><dt class="font-medium">Auth and security</dt><dd class="mt-1 text-sm text-slate-600">Auth.js or Clerk. Encrypt channel credentials at rest. Role-based access per business.</dd></div>
+    <div class="rounded-lg border border-line bg-white p-4"><dt class="font-medium">Hosting</dt><dd class="mt-1 text-sm text-slate-600">Vercel for the web app, Railway or Render for the worker, managed Postgres and Redis.</dd></div>
+  </dl>
+</section>
+
+<section id="data">
+  <h2 class="text-2xl font-semibold">3. Data model</h2>
+  <p class="mt-2 text-slate-600">Start with these tables. Keep a <code class="font-mono text-sm">business_id</code> on every row so the app can serve several businesses.</p>
+  <pre class="mt-5 overflow-x-auto rounded-lg bg-ink p-4 text-sm leading-relaxed text-slate-100 font-mono">businesses   id, name
+users        id, business_id, email, role
+properties   id, business_id, name, type        -- room, apartment, tour
+channels     id, business_id, platform, credentials_enc, status
+channel_maps id, property_id, channel_id, external_id
+bookings     id, property_id, channel_id, external_ref,
+             guest_name, start_date, end_date, status
+availability property_id, date, units_open      -- one row per day
+rates        property_id, date, price, min_stay
+sync_logs    id, channel_id, kind, status, error, created_at</pre>
+  <p class="mt-3 text-sm text-slate-600">One row per property per day in <code class="font-mono">availability</code> makes sync and overlap checks simple.</p>
+</section>
+
+<section id="ui">
+  <h2 class="text-2xl font-semibold">4. Tailwind setup and the dashboard screen</h2>
+  <p class="mt-2 text-slate-600">Create the project, then set design tokens once so every screen matches.</p>
+  <pre class="mt-5 overflow-x-auto rounded-lg bg-ink p-4 text-sm leading-relaxed text-slate-100 font-mono">npx create-next-app@latest channel-manager --typescript --tailwind --app
+cd channel-manager
+npm install prisma @prisma/client bullmq ioredis</pre>
+  <pre class="mt-3 overflow-x-auto rounded-lg bg-ink p-4 text-sm leading-relaxed text-slate-100 font-mono">// tailwind.config.ts
+theme: { extend: { colors: {
+  ink: '#10222E', tide: '#0E7C86',
+  mist: '#EEF3F5', line: '#D5E0E5', amber: '#B7791F'
+} } }</pre>
+
+  <h3 class="mt-8 font-semibold">Live preview of the Dashboard from your wireframe</h3>
+  <div class="mt-3 rounded-xl border border-line bg-white overflow-hidden">
+    <div class="grid md:grid-cols-[150px_1fr]">
+      <aside class="bg-ink p-4 text-sm text-slate-300">
+        <p class="font-semibold text-white mb-3">Channel Manager</p>
+        <ul class="space-y-1">
+          <li class="rounded bg-white/10 px-2 py-1 text-white">Dashboard</li>
+          <li class="px-2 py-1">Bookings</li><li class="px-2 py-1">Calendar</li>
+          <li class="px-2 py-1">Channels</li><li class="px-2 py-1">Prices</li>
+          <li class="px-2 py-1">Reports</li><li class="px-2 py-1">Settings</li>
+        </ul>
+      </aside>
+      <div class="p-5">
+        <div class="grid grid-cols-3 gap-3">
+          <div class="rounded-lg bg-mist p-3"><p class="text-xs text-slate-600">Connected channels</p><p class="text-2xl font-semibold">5</p></div>
+          <div class="rounded-lg bg-mist p-3"><p class="text-xs text-slate-600">Today's bookings</p><p class="text-2xl font-semibold">12</p></div>
+          <div class="rounded-lg bg-amber/10 p-3"><p class="text-xs text-amber">Alerts</p><p class="text-2xl font-semibold text-amber">2</p></div>
+        </div>
+        <table class="mt-5 w-full text-sm text-left">
+          <thead class="text-slate-500"><tr><th class="py-2 font-medium">Date</th><th class="font-medium">Channel</th><th class="font-medium">Customer</th><th class="font-medium">Status</th></tr></thead>
+          <tbody class="divide-y divide-line">
+            <tr><td class="py-2">19 Sep</td><td>Platform A</td><td>Customer 1</td><td><span class="rounded-full bg-teal-50 px-2 py-0.5 text-xs text-tide">Confirmed</span></td></tr>
+            <tr><td class="py-2">19 Sep</td><td>Platform B</td><td>Customer 2</td><td><span class="rounded-full bg-teal-50 px-2 py-0.5 text-xs text-tide">Confirmed</span></td></tr>
+            <tr><td class="py-2">20 Sep</td><td>Platform C</td><td>Customer 3</td><td><span class="rounded-full bg-amber/10 px-2 py-0.5 text-xs text-amber">Pending</span></td></tr>
+          </tbody>
+        </table>
+        <p class="mt-4 text-xs text-slate-500">Last synchronisation: 15:45. Sync status: OK</p>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="mt-8 font-semibold">The same stat card as a React component</h3>
+  <pre class="mt-3 overflow-x-auto rounded-lg bg-ink p-4 text-sm leading-relaxed text-slate-100 font-mono">export function StatCard({ label, value, warn = false }) {
+  return (
+    &lt;div className={`rounded-lg p-3 ${warn ? 'bg-amber/10' : 'bg-mist'}`}&gt;
+      &lt;p className={`text-xs ${warn ? 'text-amber' : 'text-slate-600'}`}&gt;{label}&lt;/p&gt;
+      &lt;p className="text-2xl font-semibold"&gt;{value}&lt;/p&gt;
+    &lt;/div&gt;
+  )
+}</pre>
+  <p class="mt-3 text-sm text-slate-600">Build the shell once: a layout with the sidebar (<code class="font-mono">grid md:grid-cols-[150px_1fr]</code>), then one page per nav item. On mobile, collapse the sidebar into a top menu.</p>
+</section>
+
+<section id="sync">
+  <h2 class="text-2xl font-semibold">5. Sync engine</h2>
+  <p class="mt-2 text-slate-600">This is the part that prevents double bookings, so build and test it before polishing screens.</p>
+  <ol class="mt-5 space-y-3 text-sm">
+    <li class="rounded-lg border border-line bg-white p-4"><span class="font-medium">A booking arrives</span> by webhook or scheduled pull. Save it with its external reference. Ignore it if that reference already exists, so repeats are harmless.</li>
+    <li class="rounded-lg border border-line bg-white p-4"><span class="font-medium">Update availability</span> for the booked dates inside one database transaction. Reject the write if units would go below zero.</li>
+    <li class="rounded-lg border border-line bg-white p-4"><span class="font-medium">Queue an update job</span> for every other connected channel, using that channel's adapter.</li>
+    <li class="rounded-lg border border-line bg-white p-4"><span class="font-medium">Retry failures</span> with increasing delays. After the final attempt, write a failed row to <code class="font-mono">sync_logs</code> and show it as an alert and an email.</li>
+  </ol>
+  <pre class="mt-5 overflow-x-auto rounded-lg bg-ink p-4 text-sm leading-relaxed text-slate-100 font-mono">interface ChannelAdapter {
+  pullBookings(since: Date): Promise&lt;Booking[]&gt;
+  pushAvailability(propertyId: string, days: DayAvail[]): Promise&lt;void&gt;
+  pushRates(propertyId: string, days: DayRate[]): Promise&lt;void&gt;
+}</pre>
+  <p class="mt-3 text-sm text-slate-600">Each platform gets one class that implements this interface. The rest of the app never needs to know platform details.</p>
+</section>
+
+<section id="integrations">
+  <h2 class="text-2xl font-semibold">6. Integrations: plan for access limits</h2>
+  <div class="mt-4 rounded-lg border-l-4 border-amber bg-white p-4 text-sm leading-relaxed">
+    Large booking platforms usually restrict their connectivity APIs to approved partners, and approval can take time. Check each platform's current partner requirements before promising it as a feature.
+  </div>
+  <ul class="mt-4 list-disc pl-5 space-y-2 text-sm text-slate-700">
+    <li>Build a <strong>mock adapter</strong> first so the whole flow works with no external access.</li>
+    <li>Add <strong>iCal import and export</strong> as the first real integration. Many platforms support calendar feeds, though they sync slowly and carry availability only, not prices.</li>
+    <li>Apply for partner access to one or two platforms while you build the MVP.</li>
+  </ul>
+</section>
+
+<section id="order">
+  <h2 class="text-2xl font-semibold">7. Build order</h2>
+  <p class="mt-2 text-slate-600">This keeps your original stages but orders the build so something works at every step.</p>
+  <ol class="mt-5 space-y-3">
+    <li class="flex gap-3 rounded-lg border border-line bg-white p-4"><span class="font-semibold text-tide">1</span><div><p class="font-medium">Design</p><p class="text-sm text-slate-600">Wireframes in Figma for Dashboard, Bookings, Calendar, Channels. Clickable prototype, then test with 3 to 5 real operators.</p></div></li>
+    <li class="flex gap-3 rounded-lg border border-line bg-white p-4"><span class="font-semibold text-tide">2</span><div><p class="font-medium">Project and UI shell</p><p class="text-sm text-slate-600">Next.js with Tailwind, sidebar layout, login, empty pages.</p></div></li>
+    <li class="flex gap-3 rounded-lg border border-line bg-white p-4"><span class="font-semibold text-tide">3</span><div><p class="font-medium">Database and manual bookings</p><p class="text-sm text-slate-600">Prisma schema, properties, add and list bookings, calendar view.</p></div></li>
+    <li class="flex gap-3 rounded-lg border border-line bg-white p-4"><span class="font-semibold text-tide">4</span><div><p class="font-medium">Availability and prices</p><p class="text-sm text-slate-600">Daily availability, bulk edit for date ranges, overlap protection.</p></div></li>
+    <li class="flex gap-3 rounded-lg border border-line bg-white p-4"><span class="font-semibold text-tide">5</span><div><p class="font-medium">Sync engine with mock adapter</p><p class="text-sm text-slate-600">Queue, retries, sync status, failure alerts and email.</p></div></li>
+    <li class="flex gap-3 rounded-lg border border-line bg-white p-4"><span class="font-semibold text-tide">6</span><div><p class="font-medium">First real integration</p><p class="text-sm text-slate-600">iCal first, then one partner API if access is approved.</p></div></li>
+    <li class="flex gap-3 rounded-lg border border-line bg-white p-4"><span class="font-semibold text-tide">7</span><div><p class="font-medium">Reports, hardening, launch</p><p class="text-sm text-slate-600">Basic reports, backups, error monitoring, then a small private beta. Add AI suggestions only after sync is reliable.</p></div></li>
+  </ol>
+</section>
+
+</main>
+</div>
+
+<footer class="border-t border-line py-8 text-center text-sm text-slate-500">Channel Manager app conversion guide</footer>
+</body>
+</html>
